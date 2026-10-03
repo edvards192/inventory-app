@@ -1,7 +1,9 @@
+package com.example.models.requests
+
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class LoginRequest(
-    val username: String,
+    val email: String,
     val password: String
 )
