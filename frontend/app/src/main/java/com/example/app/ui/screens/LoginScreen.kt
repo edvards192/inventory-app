@@ -69,7 +69,6 @@ fun LoginScreen(
 
     val normalizedEmail = remember(email) { email.trim() }
     val canSubmit = normalizedEmail.isNotEmpty() &&
-        android.util.Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches() &&
         password.isNotEmpty() &&
         !state.isLoading
 
