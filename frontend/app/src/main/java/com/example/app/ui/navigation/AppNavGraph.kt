@@ -248,15 +248,15 @@ fun AppNavGraph() {
 
             ScannerScreen(
                 onItemFound = { itemId ->
-                    navController.navigate(
-                        "${Routes.DETAIL}/$itemId"
-                    )
+                    navController.navigate("${Routes.DETAIL}/$itemId"){
+                        launchSingleTop = true
+                    }
                 },
 
                 onCreateItem = { ean ->
-                    navController.navigate(
-                        "${Routes.CREATE}?ean=$ean"
-                    )
+                    navController.navigate("${Routes.CREATE}?ean=$ean") {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
