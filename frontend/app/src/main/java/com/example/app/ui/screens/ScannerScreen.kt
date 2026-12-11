@@ -193,12 +193,10 @@ fun ScannerScreen(onItemFound: (Int) -> Unit, onCreateItem: (String) -> Unit) {
         ) {
 
             state.navigateToItemId?.let {
-                scanned = false
                 onItemFound(it)
                 viewModel.clearNavigation()
             }
             state.navigateToCreateEan?.let {
-                scanned = false
                 onCreateItem(it)
                 viewModel.clearNavigation()
             }
