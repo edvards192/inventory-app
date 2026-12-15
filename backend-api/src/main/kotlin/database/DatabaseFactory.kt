@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource
 import io.ktor.server.config.ApplicationConfig
 import org.jetbrains.exposed.v1.jdbc.Database
 
+// Izveido savienojumu ar PostgreSQL datubāzi, izmantojot HikariCP savienojumu 
 object DatabaseFactory {
 
     fun init(config: ApplicationConfig) {
@@ -19,6 +20,7 @@ object DatabaseFactory {
                 .property("database.url")
                 .getString()
 
+            // Pieslēgšanās lietotājs un parole
             username = config
                 .property("database.user")
                 .getString()
@@ -26,7 +28,8 @@ object DatabaseFactory {
             password = config
                 .property("database.password")
                 .getString()
-
+                
+            // Vienlaikus atvērto savienojumu maksimālais skaits
             maximumPoolSize = 10
 
             isAutoCommit = false
