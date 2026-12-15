@@ -1,7 +1,7 @@
 package com.example.models
 
 import java.time.LocalDateTime
-
+// Lietotāja dati, kas nolasīti no datubāzes tabulas "users"
 data class User(
     val id: Int,
     val name: String,

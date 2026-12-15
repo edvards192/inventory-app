@@ -5,6 +5,11 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.javatime.datetime
 import org.jetbrains.exposed.v1.javatime.CurrentDateTime
 
+
+// Datubāzes shēma: visas tabulas un to kolonnas, kas definētas ar Exposed ORM.
+// Katrs objekts atbilst vienai PostgreSQL tabulai
+
+// Preces tabula, satur informāciju par precēm noliktavā 
 object ItemsTable : Table("items") {
 
     val id = integer("id").autoIncrement()
@@ -23,6 +28,7 @@ object ItemsTable : Table("items") {
     override val primaryKey = PrimaryKey(id)
 }
 
+// Preces atlikums konkrētā noliktavā (sasaista preci ar noliktavu)
 object StorageTable : Table("storage") {
 
     val id = integer("id").autoIncrement()
@@ -36,6 +42,7 @@ object StorageTable : Table("storage") {
     override val primaryKey = PrimaryKey(id)
 }
 
+// Fiziskās noliktavas
 object WarehousesTable : Table("warehouses") {
 
     val id = integer("id").autoIncrement()
@@ -44,6 +51,7 @@ object WarehousesTable : Table("warehouses") {
     override val primaryKey = PrimaryKey(id)
 }
 
+// Precei pievienotie attēli un to secība galerijā
 object ItemImagesTable : Table("item_images") {
 
     val id = integer("id").autoIncrement()
@@ -54,7 +62,7 @@ object ItemImagesTable : Table("item_images") {
         .references(UsersTable.id)
     override val primaryKey = PrimaryKey(id)
 }
-
+// Preču papildināšanas tabula
 object ReordersTable : Table("reorders") {
 
     val id = integer("id").autoIncrement()
@@ -72,12 +80,13 @@ object ReordersTable : Table("reorders") {
     override val primaryKey = PrimaryKey(id)
 }
 
+// Lietotāju informācija
 object UsersTable : Table("users") {
     val id = integer("id").autoIncrement()
     val name = varchar("name", 100)
     val surname = varchar("surname", 100)
     val email = varchar("email", 255).uniqueIndex()
-    val passwordHash = varchar("password_hash", 255)
+    val passwordHash = varchar("password_hash", 255) // bycript paroles jaucējkods
     val createdAt = datetime("created_at").defaultExpression(CurrentDateTime)
     override val primaryKey = PrimaryKey(id)
 }
