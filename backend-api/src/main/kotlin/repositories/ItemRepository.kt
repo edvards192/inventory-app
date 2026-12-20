@@ -17,9 +17,7 @@ import org.jetbrains.exposed.v1.jdbc.update
 import com.example.services.FileStorageService
 import com.example.database.WarehousesTable
 import com.example.models.responses.WarehouseResponse
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.JoinType
-import com.example.models.requests.UpdateStorageRequest
 import com.example.models.requests.ReplaceStorageRequest
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
@@ -27,12 +25,16 @@ import java.time.LocalDateTime
 import org.jetbrains.exposed.v1.core.SortOrder
 import java.math.BigDecimal
 
-
+// Visas datubāzes darbības ar precēm: preču nolasīšana un meklēšana, izveide, labošana, dzēšana
+// ieskaitot preču attēlus, atlikumu noliktavās un noliktavu saraksta nolasīšanu.
 class ItemRepository {
-
+    // Vajadzīgs, lai, dzēšot preci vai attēlu, izdzēstu arī attēla failu no diska
     private val fileStorageService = FileStorageService()
 
+    // Funkcija atgriež preces atlikumus visās noliktavās kopā ar noliktavas kodu un nosaukumu
     private fun getStorageByItemId(itemId: Int): List<StorageResponse> {
+        
+        // Savieno reorders tabulu ar warehouses tabulu, lai iegūtu noliktavas datus
         return StorageTable
             .join(
                 WarehousesTable,
@@ -44,6 +46,7 @@ class ItemRepository {
             .where {
                 StorageTable.itemId eq itemId
             }
+            // Katru rindu pārveido par atbildes objektu
             .map { row ->
                 StorageResponse(
                     warehouseId = row[WarehousesTable.id],
@@ -53,7 +56,7 @@ class ItemRepository {
                 )
             }
     }
-
+    // Atgriež preču sarakstu ar meklēšanu, kārtošanu, filtriem un lapošanu
     fun getAllItems(
         search: String = "",
         sort: String = "updatedDesc",
@@ -121,6 +124,7 @@ class ItemRepository {
                 .take(safeLimit)
         }
     }
+    // Atgriež visus preces attēlus sakārtotus pēc sortOrder
     private fun getImagesByItemId(itemId: Int): List<ItemImageResponse> {
         return ItemImagesTable
             .selectAll()
@@ -134,7 +138,7 @@ class ItemRepository {
                 )
             }
     }
-
+    // Atgriež vienu preci pēc ID, vai null, ja neeksistē
     fun getItemById(id: Int): ItemResponse? {
         return transaction {
 
@@ -159,6 +163,7 @@ class ItemRepository {
                 }
         }
     }
+    // Atgriež preci pēc EAN svītrkoda (izmanto skeneris), vai null, ja tāda nav
     fun getItemByEan(ean: String): ItemResponse? {
         return transaction {
             ItemsTable
@@ -186,14 +191,17 @@ class ItemRepository {
                 }
         }
     }
+    // Pārbauda, vai EAN jau pieder kādai citai precei
     fun eanExists(ean: String, excludeItemId: Int? = null): Boolean {
         return transaction {
             ItemsTable
                 .selectAll()
                 .where { ItemsTable.ean eq ean }
+                // Labojot preci, tās pašas preces EAN neskaita kā dublikātu
                 .any { it[ItemsTable.id] != excludeItemId }
         }
     }
+    // Izveido jaunu preci un atgriež tās ID
     fun createItem(request: CreateItemRequest, userId: Int): Int {
         return transaction {
 
@@ -211,6 +219,7 @@ class ItemRepository {
             }[ItemsTable.id]
         }
     }
+    // Rediģē preces datus; atgriež false, ja prece nav atrasta
     fun updateItem(id: Int, request: CreateItemRequest, userId: Int): Boolean {
 
         return transaction {
@@ -225,13 +234,12 @@ class ItemRepository {
                 row[ItemsTable.updatedAt] = LocalDateTime.now()
                 row[ItemsTable.updatedBy] = userId
             }
-
+            // Ja neviena rinda netika mainīta, prece ar šo ID neeksistē
             updatedRows > 0
         }
     }
-    
+    // Dzēš preci kopā ar tās attēliem, atlikumiem un papildināšanas pasūtījumiem
     fun deleteItem(id: Int): Boolean {
-        
 
     return transaction {
         val imageUrls =
@@ -261,6 +269,7 @@ class ItemRepository {
             } > 0
         }
     }
+    // Saglabā augšupielādētā attēla ceļu datubāzē
     fun addImage(
         itemId: Int,
         imageUrl: String,
@@ -275,12 +284,15 @@ class ItemRepository {
                 it[ItemImagesTable.sortOrder] = sortOrder
                 it[ItemImagesTable.createdBy] = userId
             }
+            // Atzīmē, ka prece ir mainīta
             ItemsTable.update({ ItemsTable.id eq itemId }) {
                 it[ItemsTable.updatedAt] = LocalDateTime.now()
                 it[ItemsTable.updatedBy] = userId
             }
         }
     }
+
+    // Dzēš vienu attēlu no diska un datubāzes; false, ja attēls nav atrasts
     fun deleteImage(imageId: Int, userId: Int): Boolean {
 
     return transaction {
@@ -302,6 +314,7 @@ class ItemRepository {
         val deleted = ItemImagesTable.deleteWhere {
                 ItemImagesTable.id eq imageId
             } > 0
+        // Ja izdzēsts, atzīmē, ka prece ir mainīta
         if (deleted) {
             ItemsTable.update(
                 { ItemsTable.id eq itemId }
@@ -313,7 +326,7 @@ class ItemRepository {
         deleted
     }
     }
-
+    // Atgriež visu noliktavu sarakstu
     fun getWarehouses(): List<WarehouseResponse> {
     return transaction {
 
@@ -329,48 +342,15 @@ class ItemRepository {
             }
         }
     } 
-    fun addOrUpdateStorage(itemId: Int,warehouseId: Int,count: Int,userId: Int) {
-        transaction {
-            if (count == 0) {
-                StorageTable.deleteWhere {
-                    (StorageTable.itemId eq itemId) and
-                    (StorageTable.warehouseId eq warehouseId)
-                }
-                return@transaction
-            }
-            val existing =
-                StorageTable
-                    .selectAll()
-                    .where {
-                        (StorageTable.itemId eq itemId) and
-                        (StorageTable.warehouseId eq warehouseId)
-                    }
-                    .singleOrNull()
-            if (existing == null) {
-                StorageTable.insert {
-                    it[StorageTable.itemId] = itemId
-                    it[StorageTable.warehouseId] = warehouseId
-                    it[StorageTable.count] = count
-                    it[StorageTable.updatedBy] = userId
-                }
-            } else {
-                StorageTable.update(
-                    {
-                        (StorageTable.itemId eq itemId) and
-                        (StorageTable.warehouseId eq warehouseId)
-                    }
-                ) {
-                    it[StorageTable.count] = count
-                    it[StorageTable.updatedBy] = userId
-                }
-            }
-        }
-    }
+    
+    // Aizstāj visus preces atlikumus ar jaunu sarakstu
     fun replaceStorage(itemId: Int,request: ReplaceStorageRequest,userId: Int) {
         transaction {
+             // Izdzēš visus vecos preces atlikumus
             StorageTable.deleteWhere {
                 StorageTable.itemId eq itemId
             }
+            // Saglabā tikai tās noliktavas, kurās atlikums ir lielāks par 0
             request.storageLocations
                 .filter {
                     it.count > 0
@@ -383,6 +363,7 @@ class ItemRepository {
                         it[StorageTable.updatedBy] = userId
                     }
                 }
+                // Atzīmē, ka prece ir mainīta
                 ItemsTable.update({ ItemsTable.id eq itemId }) {
                     it[ItemsTable.updatedAt] = LocalDateTime.now()
                     it[ItemsTable.updatedBy] = userId

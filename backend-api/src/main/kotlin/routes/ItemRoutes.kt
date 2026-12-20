@@ -12,10 +12,6 @@ import com.example.validation.ItemValidator
 import com.example.validation.respondConflictError
 import com.example.validation.respondNotFoundError
 import com.example.validation.respondValidationError
-import io.ktor.http.content.*
-import java.io.File
-import java.util.UUID
-import com.example.models.requests.UpdateStorageRequest
 import com.example.models.requests.ReplaceStorageRequest
 import com.example.security.userId
 
@@ -213,32 +209,7 @@ fun Route.itemRoutes() {
         )
     }
 
-    post("/items/{id}/storage") {
-        val itemId = call.parameters["id"]?.toIntOrNull()
-        if (itemId == null) {
-            call.respondValidationError(
-                "Invalid item id."
-            )
-            return@post
-        }
-        val request =
-            call.receive<UpdateStorageRequest>()
-
-        repository.addOrUpdateStorage(
-            itemId = itemId,
-            warehouseId = request.warehouseId,
-            count = request.count,
-            userId = call.userId()
-        )
-        call.respond(
-            ApiResponse(
-                data = mapOf(
-                    "status" to "updated"
-                ),
-                error = null
-            )
-        )
-    }
+    
     put("/items/{id}/storage") {
         val itemId =
             call.parameters["id"]?.toIntOrNull()

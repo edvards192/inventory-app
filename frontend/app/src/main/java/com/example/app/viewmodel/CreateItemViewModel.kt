@@ -48,7 +48,7 @@ class CreateItemViewModel : ViewModel() {
     fun onReorderPointChange(value: String) {
         _state.value = _state.value.copy(reorderPoint = value)
     }
-    fun createItem(context: Context, ean: String, onSuccess: () -> Unit) {
+    fun createItem(context: Context, onSuccess: () -> Unit) {
         viewModelScope.launch {
             try {
                 _state.value = _state.value.copy(isLoading = true, error = null)
@@ -56,7 +56,7 @@ class CreateItemViewModel : ViewModel() {
                     Item(
                         id = 0,
                         title = _state.value.title,
-                        ean = ean,
+                        ean = _state.value.ean,
                         description = _state.value.description
                             .trim()
                             .takeIf { it.isNotEmpty() },
@@ -118,7 +118,8 @@ class CreateItemViewModel : ViewModel() {
     fun loadWarehouses() {
         viewModelScope.launch {
             try {
-                _state.value = _state.value.copy(availableWarehouses = repository.getWarehouses())
+                val warehouses = repository.getWarehouses()
+                _state.value = _state.value.copy(availableWarehouses = warehouses)
             } catch (e: Exception) {
                 e.printStackTrace()
                 _state.value = _state.value.copy(error = e.toUserMessage("Failed to load warehouses."))

@@ -106,9 +106,7 @@ fun ItemListScreen(
             viewModel.loadMore()
         }
     }
-    /*LaunchedEffect(Unit) {
-        viewModel.refresh()
-    }*/
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {

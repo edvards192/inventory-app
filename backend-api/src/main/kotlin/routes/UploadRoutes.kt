@@ -20,11 +20,8 @@ fun Route.uploadRoutes() {
     val fileStorageService = FileStorageService()
 
     post("/items/{id}/image") {
-        //call.application.log.info("Image upload route hit: ${call.request.httpMethod.value} ${call.request.uri}")
 
-        // Parse item ID
         val itemId = call.parameters["id"]?.toIntOrNull()
-        //call.application.log.info("Parsed upload itemId=$itemId")
 
         if (itemId == null) {
             call.respond(
@@ -37,13 +34,11 @@ fun Route.uploadRoutes() {
             return@post
         }
 
-        // Receive multipart data
         val multipart = call.receiveMultipart()
 
         var uploadedUrl: String? = null
         var sortOrder = 0
 
-        // Process file parts
         multipart.forEachPart { part ->
                 when (part) {
                     is PartData.FormItem -> {
@@ -53,7 +48,6 @@ fun Route.uploadRoutes() {
                     }
                     is PartData.FileItem -> {
                         val fileName = part.originalFileName ?: "file.jpg"
-                        //call.application.log.info( "Received upload file part: originalFileName=$fileName")
                         val bytes = part
                             .provider()
                             .readRemaining()
@@ -68,7 +62,6 @@ fun Route.uploadRoutes() {
             part.dispose()
         }
 
-        // Validate upload result
         if (uploadedUrl == null) {
             call.respond(
                 HttpStatusCode.BadRequest,
@@ -79,9 +72,7 @@ fun Route.uploadRoutes() {
             )
             return@post
         }
-        // Save to database
         val imageId = try {
-            //call.application.log.info("Saving image URL to database: itemId=$itemId, uploadedUrl=$uploadedUrl, sortOrder = $sortOrder")
 
             repository.addImage(
                 itemId = itemId,
@@ -93,7 +84,6 @@ fun Route.uploadRoutes() {
             call.application.log.error("Failed to save image URL to database: itemId=$itemId, uploadedUrl=$uploadedUrl", cause)
             throw cause
         }
-        //call.application.log.info("Image URL saved to database: imageId=$imageId, itemId=$itemId")
 
         call.respond(
             HttpStatusCode.Created,

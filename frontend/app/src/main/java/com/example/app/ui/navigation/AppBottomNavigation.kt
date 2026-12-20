@@ -90,12 +90,10 @@ private fun NavigationIconButton(
     contentDescription: String,
     selected: Boolean,
     onClick: () -> Unit,
-    enabled: Boolean = true
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier,
-        enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(
             contentColor = if (selected) {
                 MaterialTheme.colorScheme.primary

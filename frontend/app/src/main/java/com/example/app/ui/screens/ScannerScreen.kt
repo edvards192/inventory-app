@@ -33,11 +33,17 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import android.os.SystemClock
+
+
+// Cik ilgi (ms) kamerai jāredz viens un tas pats kods, pirms to pieņem
+private const val SCAN_CONFIRM_MS = 700L
 
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScannerScreen(onItemFound: (Int) -> Unit, onCreateItem: (String) -> Unit) {
+
 
     val context = LocalContext.current
     val previewView = remember { mutableStateOf<PreviewView?>(null) }
@@ -234,6 +240,9 @@ fun ScannerScreen(onItemFound: (Int) -> Unit, onCreateItem: (String) -> Unit) {
                         .setBarcodeFormats(Barcode.FORMAT_EAN_13)
                         .build()
                 )
+                // Pēdējais nolasītais kods un laiks, kopš kura tas nav mainījies
+                var candidateEan: String? = null
+                var candidateSince = 0L
                 imageAnalysis.setAnalyzer(ContextCompat.getMainExecutor(context)) { imageProxy ->
                     val mediaImage = imageProxy.image
                     if (mediaImage != null) {
@@ -245,10 +254,18 @@ fun ScannerScreen(onItemFound: (Int) -> Unit, onCreateItem: (String) -> Unit) {
                         scanner
                             .process(image)
                             .addOnSuccessListener { barcodes ->
-                                for (barcode in barcodes) {
-                                    if (scanned)
-                                        break
-                                    val ean = barcode.rawValue ?: continue
+                                if (scanned) return@addOnSuccessListener
+                                val ean = barcodes.firstOrNull()?.rawValue
+                                    ?: return@addOnSuccessListener
+                                val now = SystemClock.elapsedRealtime()
+
+                                if (ean != candidateEan) {
+                                    // Nolasīts cits kods, tāpēc laiku skaita no jauna
+                                    candidateEan = ean
+                                    candidateSince = now
+                                } else if (now - candidateSince >= SCAN_CONFIRM_MS) {
+                                    // Kods nav mainījies pietiekami ilgi, tāpēc to pieņem
+                                    candidateEan = null
                                     scanned = true
                                     viewModel.onBarcodeScanned(ean)
                                 }

@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.collect
 data class AuthUiState(
     val isLoading: Boolean = false,
     val isAuthenticated: Boolean = false,
-    val userId: Int? = null,
     val name: String? = null,
     val surname: String? = null,
     val email: String? = null,
@@ -54,7 +53,6 @@ class AuthViewModel(
                     _state.value = _state.value.copy(
                         isLoading = false,
                         isAuthenticated = true,
-                        userId = auth.id,
                         name = auth.name,
                         surname = auth.surname,
                         email = auth.email,
@@ -109,7 +107,6 @@ class AuthViewModel(
                 ) {
                     _state.value = _state.value.copy(
                         isAuthenticated = true,
-                        userId = session.userId,
                         name = session.name,
                         surname = session.surname,
                         email = session.email

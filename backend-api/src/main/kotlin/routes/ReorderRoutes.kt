@@ -28,26 +28,6 @@ fun Route.reorderRoutes(reorderProcessor: ReorderProcessor) {
         )
     }
 
-    get("/reorders/{id}") {
-        val id = call.parameters["id"]?.toIntOrNull()
-        if (id == null) {
-            call.respondValidationError("Invalid reorder id.")
-            return@get
-        }
-        val reorder = repository.getReorderById(id)
-
-        if (reorder == null) {
-            call.respondNotFoundError("Reorder not found.")
-            return@get
-        }
-        call.respond(
-            ApiResponse(
-                data = reorder,
-                error = null
-            )
-        )
-    }
-
     post("/reorders") {
         val request = call.receive<CreateReorderRequest>()
 

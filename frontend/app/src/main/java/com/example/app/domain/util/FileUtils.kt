@@ -6,15 +6,8 @@ import java.io.File
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import kotlin.math.max
-fun uriToFile(context: Context, uri: Uri): File {
-    val inputStream = context.contentResolver.openInputStream(uri)!!
-    val file = File.createTempFile("upload", ".jpg")
 
-    file.outputStream().use { output ->
-        inputStream.copyTo(output)
-    }
-    return file
-}
+
 fun uriToCompressedFile(context: Context, uri: Uri): File {
     val inputStream =
         context.contentResolver

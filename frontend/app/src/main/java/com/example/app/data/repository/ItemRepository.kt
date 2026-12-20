@@ -11,7 +11,6 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
-import com.example.app.data.remote.dto.CreateItemImageRequest
 import com.example.app.domain.model.Warehouse
 import com.example.app.domain.model.Storage
 import com.example.app.domain.model.StockFilter
@@ -56,13 +55,7 @@ class ItemRepository {
             ean = item.ean,
             description = item.description,
             price = item.price,
-            reorderPoint = item.reorderPoint,
-            images = item.images.map {
-                CreateItemImageRequest(
-                    url = it.url,
-                    sortOrder = it.sortOrder
-                )
-            }
+            reorderPoint = item.reorderPoint
         )
 
         val response = RetrofitClient.api.createItem(request)

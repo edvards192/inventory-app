@@ -45,10 +45,11 @@ fun CreateItemScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
-    var ean by remember(initialEan) {
-        mutableStateOf(
-            initialEan.ifBlank { state.ean }
-        )
+    // Ja EAN nāk no skenera, ieraksta to laukā
+    LaunchedEffect(initialEan) {
+        if (initialEan.isNotBlank() && state.ean.isEmpty()) {
+            viewModel.onEanChange(initialEan)
+        }
     }
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -58,9 +59,7 @@ fun CreateItemScreen(
             viewModel.addImage(uri.toString())
         }
     }
-    /*LaunchedEffect(ean) {
-        viewModel.onEanChange(ean)
-    }*/
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -97,10 +96,10 @@ fun CreateItemScreen(
                 shape = RoundedCornerShape(24.dp)
             )
             OutlinedTextField(
-                value = ean,
+                value = state.ean,
                 onValueChange = {
                     if (it.length <= 13 && it.all(Char::isDigit)) {
-                        ean = it
+                        viewModel.onEanChange(it)
                     }
                 },
                 label = {
@@ -109,14 +108,14 @@ fun CreateItemScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 supportingText = {
-                    Text("${ean.length}/13")
+                    Text("${state.ean.length}/13")
                 },
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType =
                             KeyboardType.Number
                     ),
-                isError = ean.isNotEmpty() && ean.length != 13
+                isError = state.ean.isNotEmpty() && state.ean.length != 13
             )
             OutlinedTextField(
                 value = state.description,
@@ -349,7 +348,6 @@ fun CreateItemScreen(
                 onClick = {
                     viewModel.createItem(
                         context = context,
-                        ean = ean,
                         onSuccess = {
                             Toast.makeText(
                                 context,
@@ -363,7 +361,7 @@ fun CreateItemScreen(
                 enabled =
                     !state.isLoading &&
                     state.title.isNotBlank() &&
-                    ean.length == 13 &&
+                    state.ean.length == 13 &&
                     (state.price.isBlank() || state.price.toDoubleOrNull() != null) &&
                     state.reorderPoint.toIntOrNull() != null,
                 modifier = Modifier.fillMaxWidth()
